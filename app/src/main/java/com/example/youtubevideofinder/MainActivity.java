@@ -5,6 +5,8 @@ import android.net.NetworkCapabilities;
 import android.os.Bundle;
 import android.text.Editable;
 import android.text.TextWatcher;
+import android.view.View;
+import android.widget.AdapterView;
 import android.widget.Button;
 import android.widget.EditText;
 
@@ -13,22 +15,32 @@ import androidx.appcompat.app.AppCompatActivity;
 import androidx.core.graphics.Insets;
 import androidx.core.view.ViewCompat;
 import androidx.core.view.WindowInsetsCompat;
+import androidx.recyclerview.widget.LinearLayoutManager;
 
 import com.example.youtubevideofinder.databinding.ActivityMainBinding;
 import com.google.android.material.snackbar.Snackbar;
 
-import android.view.View;
-
-import androidx.recyclerview.widget.LinearLayoutManager;
-
 import java.util.ArrayList;
 
-public class MainActivity extends AppCompatActivity implements FetchVideo.VideoListener {
+public class MainActivity extends AppCompatActivity
+        implements FetchVideo.VideoListener {
 
     private ActivityMainBinding mainBinding;
     private FetchVideo fetchVideo;
-    private static final String[] SORT_VALUES = {"relevance", "viewCount", "rating", "date"};
-    private static final String[] DURATION_VALUES = {"any", "short", "medium", "long"};
+
+    private static final String[] SORT_VALUES = {
+            "relevance",
+            "viewCount",
+            "rating",
+            "date"
+    };
+
+    private static final String[] DURATION_VALUES = {
+            "any",
+            "short",
+            "medium",
+            "long"
+    };
 
     private boolean isLoading = false;
 
@@ -39,12 +51,14 @@ public class MainActivity extends AppCompatActivity implements FetchVideo.VideoL
 
         mainBinding = ActivityMainBinding.inflate(getLayoutInflater());
         setContentView(mainBinding.getRoot());
+
         mainBinding.recyclerView.setLayoutManager(
                 new LinearLayoutManager(this)
         );
 
-        ViewCompat.setOnApplyWindowInsetsListener(mainBinding.getRoot(),
-                (v, insets) -> {
+        ViewCompat.setOnApplyWindowInsetsListener(
+                mainBinding.getRoot(), (v, insets) -> {
+
                     Insets systemBars = insets.getInsets(
                             WindowInsetsCompat.Type.systemBars()
                     );
@@ -60,32 +74,65 @@ public class MainActivity extends AppCompatActivity implements FetchVideo.VideoL
         textWatcher(mainBinding.editText, mainBinding.searchButton);
 
         mainBinding.searchButton.setOnClickListener(view -> {
-
-            String query = mainBinding.editText.getText()
-                    .toString().trim();
-
-            if (query.isEmpty()) {
-                mainBinding.editText.setError("Enter a search query");
-                return;
-            }
-
-            if (isNetworkConnected()) {
-
-                int sortPosition = mainBinding.sortSpinner.getSelectedItemPosition();
-                int durationPosition = mainBinding.durationSpinner.getSelectedItemPosition();
-
-                String order = SORT_VALUES[sortPosition];
-                String duration = DURATION_VALUES[durationPosition];
-
-                fetchVideo = new FetchVideo(this);
-                fetchVideo.execute(query, order, duration);
-
-            } else {
-
-                Snackbar.make(view, "Check Network Connection!",
-                        Snackbar.LENGTH_SHORT).show();
-            }
+            searchVideos();
         });
+
+        AdapterView.OnItemSelectedListener filterListener =
+                new AdapterView.OnItemSelectedListener() {
+
+                    @Override
+                    public void onItemSelected(AdapterView<?> parent,
+                                               View view,
+                                               int position,
+                                               long id) {
+
+                        if (fetchVideo != null && !isLoading) {
+                            searchVideos();
+                        }
+                    }
+
+                    @Override
+                    public void onNothingSelected(AdapterView<?> parent) {
+
+                    }
+                };
+
+        mainBinding.sortSpinner.setOnItemSelectedListener(filterListener);
+
+        mainBinding.durationSpinner.setOnItemSelectedListener(filterListener);
+    }
+
+    private void searchVideos() {
+
+        String query = mainBinding.editText.getText()
+                .toString().trim();
+
+        if (query.isEmpty() || isLoading) {
+            return;
+        }
+
+        if (!isNetworkConnected()) {
+
+            Snackbar.make(mainBinding.getRoot(),
+                    "Check Network Connection!",
+                    Snackbar.LENGTH_SHORT).show();
+
+            return;
+        }
+
+        int sortPosition =
+                mainBinding.sortSpinner.getSelectedItemPosition();
+
+        int durationPosition =
+                mainBinding.durationSpinner.getSelectedItemPosition();
+
+        String order = SORT_VALUES[sortPosition];
+
+        String duration = DURATION_VALUES[durationPosition];
+
+        fetchVideo = new FetchVideo(this);
+
+        fetchVideo.execute(query, order, duration);
     }
 
     public boolean isNetworkConnected() {
@@ -120,7 +167,8 @@ public class MainActivity extends AppCompatActivity implements FetchVideo.VideoL
             public void onTextChanged(CharSequence s, int start,
                                       int before, int count) {
 
-                button.setEnabled(!isLoading && s.toString().trim().length() > 0);
+                button.setEnabled(!isLoading &&
+                        s.toString().trim().length() > 0);
             }
 
             @Override
@@ -134,7 +182,9 @@ public class MainActivity extends AppCompatActivity implements FetchVideo.VideoL
     public void onLoading() {
 
         isLoading = true;
+
         mainBinding.sortSpinner.setEnabled(!isLoading);
+
         mainBinding.durationSpinner.setEnabled(!isLoading);
 
         mainBinding.progressBar.setVisibility(View.VISIBLE);
@@ -166,13 +216,16 @@ public class MainActivity extends AppCompatActivity implements FetchVideo.VideoL
     private void stopLoading() {
 
         isLoading = false;
+
         mainBinding.sortSpinner.setEnabled(!isLoading);
+
         mainBinding.durationSpinner.setEnabled(!isLoading);
 
         mainBinding.progressBar.setVisibility(View.INVISIBLE);
 
         mainBinding.searchButton.setEnabled(
-                !mainBinding.editText.getText().toString().trim().isEmpty()
+                !mainBinding.editText.getText()
+                        .toString().trim().isEmpty()
         );
     }
 
