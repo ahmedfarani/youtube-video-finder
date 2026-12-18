@@ -27,6 +27,9 @@ public class MainActivity extends AppCompatActivity implements FetchVideo.VideoL
 
     private ActivityMainBinding mainBinding;
     private FetchVideo fetchVideo;
+    private static final String[] SORT_VALUES = {"relevance", "viewCount", "rating", "date"};
+    private static final String[] DURATION_VALUES = {"any", "short", "medium", "long"};
+
     private boolean isLoading = false;
 
     @Override
@@ -68,8 +71,14 @@ public class MainActivity extends AppCompatActivity implements FetchVideo.VideoL
 
             if (isNetworkConnected()) {
 
+                int sortPosition = mainBinding.sortSpinner.getSelectedItemPosition();
+                int durationPosition = mainBinding.durationSpinner.getSelectedItemPosition();
+
+                String order = SORT_VALUES[sortPosition];
+                String duration = DURATION_VALUES[durationPosition];
+
                 fetchVideo = new FetchVideo(this);
-                fetchVideo.execute(query);
+                fetchVideo.execute(query, order, duration);
 
             } else {
 
@@ -125,6 +134,8 @@ public class MainActivity extends AppCompatActivity implements FetchVideo.VideoL
     public void onLoading() {
 
         isLoading = true;
+        mainBinding.sortSpinner.setEnabled(!isLoading);
+        mainBinding.durationSpinner.setEnabled(!isLoading);
 
         mainBinding.progressBar.setVisibility(View.VISIBLE);
 
@@ -155,6 +166,8 @@ public class MainActivity extends AppCompatActivity implements FetchVideo.VideoL
     private void stopLoading() {
 
         isLoading = false;
+        mainBinding.sortSpinner.setEnabled(!isLoading);
+        mainBinding.durationSpinner.setEnabled(!isLoading);
 
         mainBinding.progressBar.setVisibility(View.INVISIBLE);
 

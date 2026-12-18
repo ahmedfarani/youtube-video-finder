@@ -41,7 +41,11 @@ public class FetchVideo extends AsyncTask<String, Void, ArrayList<Video>> {
 
         try {
 
-            String result = NetworkUtils.getVideoInfo(strings[0]);
+            String query = strings[0];
+            String order = strings.length > 1 ? strings[1] : "relevance";
+            String duration = strings.length > 2 ? strings[2] : "any";
+
+            String result = NetworkUtils.getVideoInfo(query, order, duration);
 
             JSONObject jsonObject = new JSONObject(result);
 
