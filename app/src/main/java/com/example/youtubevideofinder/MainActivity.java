@@ -17,9 +17,17 @@ import androidx.core.view.WindowInsetsCompat;
 import com.example.youtubevideofinder.databinding.ActivityMainBinding;
 import com.google.android.material.snackbar.Snackbar;
 
-public class MainActivity extends AppCompatActivity {
+import android.view.View;
+
+import androidx.recyclerview.widget.LinearLayoutManager;
+
+import java.util.ArrayList;
+
+public class MainActivity extends AppCompatActivity implements FetchVideo.VideoListener {
 
     private ActivityMainBinding mainBinding;
+    private FetchVideo fetchVideo;
+    private boolean isLoading = false;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -28,6 +36,9 @@ public class MainActivity extends AppCompatActivity {
 
         mainBinding = ActivityMainBinding.inflate(getLayoutInflater());
         setContentView(mainBinding.getRoot());
+        mainBinding.recyclerView.setLayoutManager(
+                new LinearLayoutManager(this)
+        );
 
         ViewCompat.setOnApplyWindowInsetsListener(mainBinding.getRoot(),
                 (v, insets) -> {
@@ -47,15 +58,18 @@ public class MainActivity extends AppCompatActivity {
 
         mainBinding.searchButton.setOnClickListener(view -> {
 
+            String query = mainBinding.editText.getText()
+                    .toString().trim();
+
+            if (query.isEmpty()) {
+                mainBinding.editText.setError("Enter a search query");
+                return;
+            }
+
             if (isNetworkConnected()) {
 
-                String query = mainBinding.editText.getText()
-                        .toString().trim();
-
-                // new FetchVideo().execute(query);
-
-                Snackbar.make(view, "Search: " + query,
-                        Snackbar.LENGTH_SHORT).show();
+                fetchVideo = new FetchVideo(this);
+                fetchVideo.execute(query);
 
             } else {
 
@@ -97,7 +111,7 @@ public class MainActivity extends AppCompatActivity {
             public void onTextChanged(CharSequence s, int start,
                                       int before, int count) {
 
-                button.setEnabled(s.toString().trim().length() > 0);
+                button.setEnabled(!isLoading && s.toString().trim().length() > 0);
             }
 
             @Override
@@ -105,5 +119,57 @@ public class MainActivity extends AppCompatActivity {
 
             }
         });
+    }
+
+    @Override
+    public void onLoading() {
+
+        isLoading = true;
+
+        mainBinding.progressBar.setVisibility(View.VISIBLE);
+
+        mainBinding.searchButton.setEnabled(false);
+
+        mainBinding.recyclerView.setAdapter(null);
+    }
+
+    @Override
+    public void onSuccess(ArrayList<Video> videos) {
+
+        stopLoading();
+
+        VideoAdapter adapter = new VideoAdapter(videos);
+
+        mainBinding.recyclerView.setAdapter(adapter);
+    }
+
+    @Override
+    public void onError(String message) {
+
+        stopLoading();
+
+        Snackbar.make(mainBinding.getRoot(), message,
+                Snackbar.LENGTH_LONG).show();
+    }
+
+    private void stopLoading() {
+
+        isLoading = false;
+
+        mainBinding.progressBar.setVisibility(View.INVISIBLE);
+
+        mainBinding.searchButton.setEnabled(
+                !mainBinding.editText.getText().toString().trim().isEmpty()
+        );
+    }
+
+    @Override
+    protected void onDestroy() {
+
+        if (fetchVideo != null) {
+            fetchVideo.cancel(true);
+        }
+
+        super.onDestroy();
     }
 }
