@@ -3,4 +3,20 @@
     <string name="enter_information_about_a_video">Enter information about a video:</string>
     <string name="video_title_or_keywords">Video title or keywords</string>
     <string name="search">Search</string>
+    <string name="sort_by">Sort By</string>
+    <string name="duration">Duration</string>
+
+    <string-array name="sort_options">
+        <item>Relevance</item>
+        <item>Most Viewed</item>
+        <item>Highest Rated</item>
+        <item>Newest</item>
+    </string-array>
+
+    <string-array name="duration_options">
+        <item>Any Duration</item>
+        <item>Short (Under 4 min)</item>
+        <item>Medium (4–20 min)</item>
+        <item>Long (Over 20 min)</item>
+    </string-array>
 </resources>

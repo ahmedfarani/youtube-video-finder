@@ -19,7 +19,8 @@ public class NetworkUtils {
     private static final OkHttpClient client =
             new OkHttpClient();
 
-    public static String getVideoInfo(String query) throws IOException {
+    public static String getVideoInfo(String query, String order,
+                                      String duration) throws IOException {
 
         if (API_KEY.trim().isEmpty()) {
             throw new IOException("YouTube API key is missing.");
@@ -30,6 +31,8 @@ public class NetworkUtils {
                 .addQueryParameter("part", "snippet")
                 .addQueryParameter("type", "video")
                 .addQueryParameter("q", query)
+                .addQueryParameter("order", order)
+                .addQueryParameter("videoDuration", duration)
                 .addQueryParameter("maxResults", "10")
                 .addQueryParameter("key", API_KEY)
                 .build();
@@ -57,7 +60,7 @@ public class NetworkUtils {
                 }
 
                 throw new IOException(
-                        "YouTube request failed: " + response.code()
+                        "YouTube API Error: " + response.code()
                 );
             }
 
